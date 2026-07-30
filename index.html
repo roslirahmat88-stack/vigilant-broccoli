@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio Tracker</title>
+<style>
+  :root{
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --surface-2:      #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --good-text:      #006300;
+    --bad-text:       #d03b3b;
+    --status-good:    #0ca30c;
+    --status-warning: #fab219;
+    --status-critical:#d03b3b;
+    --accent:         #2a78d6;
+    --accent-ink:     #ffffff;
+    --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+    --series-5: #e87ba4; --series-6: #008300; --series-7: #4a3aa7; --series-8: #e34948;
+    --series-other: #898781;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])){
+      color-scheme: dark;
+      --surface-1:      #1a1a19;
+      --surface-2:      #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --good-text:      #0ca30c;
+      --bad-text:       #e66767;
+      --status-good:    #0ca30c;
+      --status-warning: #fab219;
+      --status-critical:#d03b3b;
+      --accent:         #3987e5;
+      --accent-ink:     #ffffff;
+      --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+      --series-5: #d55181; --series-6: #008300; --series-7: #9085e9; --series-8: #e66767;
+      --series-other: #898781;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --surface-2:      #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --good-text:      #0ca30c;
+    --bad-text:       #e66767;
+    --status-good:    #0ca30c;
+    --status-warning: #fab219;
+    --status-critical:#d03b3b;
+    --accent:         #3987e5;
+    --accent-ink:     #ffffff;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    --series-5: #d55181; --series-6: #008300; --series-7: #9085e9; --series-8: #e66767;
+    --series-other: #898781;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--surface-2);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+  .app{ max-width:1200px; margin:0 auto; padding:20px 16px 80px; }
+
+  header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+  header h1{ font-size:20px; margin:0; }
+  header .sub{ font-size:13px; color:var(--text-secondary); margin-top:2px; }
+  .header-actions{ display:flex; gap:8px; align-items:center; }
+
+  button, .btn{
+    font: inherit; cursor:pointer; border-radius:8px; border:1px solid var(--border);
+    background: var(--surface-1); color: var(--text-primary); padding:8px 12px; font-size:13px;
+  }
+  button:hover{ filter:brightness(0.97); }
+  :root[data-theme="dark"] button:hover, @media (prefers-color-scheme:dark){ button:hover{ filter:brightness(1.15); } }
+  button.primary{ background:var(--accent); color:var(--accent-ink); border-color:transparent; font-weight:600; }
+  button.icon{ padding:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; }
+  button:disabled{ opacity:0.5; cursor:not-allowed; }
+
+  .banner{
+    background: var(--surface-1); border:1px solid var(--border); border-left:4px solid var(--status-warning);
+    border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:13.5px; color:var(--text-secondary);
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  }
+  .banner strong{ color:var(--text-primary); }
+
+  .stats{ display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:12px; margin-bottom:20px; }
+  .stat-tile{ background:var(--surface-1); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .stat-tile .label{ font-size:12px; color:var(--text-secondary); }
+  .stat-tile .value{ font-size:26px; font-weight:600; margin-top:4px; letter-spacing:-0.01em; }
+  .stat-tile .delta{ font-size:13px; margin-top:6px; font-weight:600; display:flex; align-items:center; gap:4px; }
+  .delta.good{ color:var(--good-text); }
+  .delta.bad{ color:var(--bad-text); }
+  .delta.flat{ color:var(--text-muted); }
+
+  .charts{ display:grid; grid-template-columns:repeat(auto-fit, minmax(320px,1fr)); gap:12px; margin-bottom:20px; }
+  .chart-card{ background:var(--surface-1); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .chart-card h2{ font-size:14px; margin:0 0 12px; }
+  .chart-wrap{ display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .chart-wrap svg{ flex:0 0 auto; overflow:visible; }
+  .legend{ flex:1 1 160px; display:flex; flex-direction:column; gap:7px; min-width:150px; }
+  .legend-row{ display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:default; }
+  .legend-swatch{ width:10px; height:10px; border-radius:2px; flex:0 0 auto; }
+  .legend-label{ color:var(--text-primary); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .legend-value{ color:var(--text-secondary); font-variant-numeric:tabular-nums; font-size:12px; }
+  .chart-empty{ color:var(--text-muted); font-size:13px; padding:20px 0; }
+
+  .chart-tooltip{
+    position:fixed; pointer-events:none; background:var(--text-primary); color:var(--surface-1);
+    font-size:12px; padding:6px 9px; border-radius:6px; z-index:50; line-height:1.4;
+    box-shadow:0 4px 12px rgba(0,0,0,0.2); max-width:220px;
+  }
+
+  .table-card{ background:var(--surface-1); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .table-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .table-toolbar h2{ font-size:14px; margin:0; }
+  .toolbar-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .table-scroll{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:13px; min-width:820px; }
+  thead th{
+    text-align:right; font-weight:500; color:var(--text-muted); font-size:11.5px; text-transform:uppercase;
+    letter-spacing:0.03em; padding:8px 10px; border-bottom:1px solid var(--gridline); white-space:nowrap;
+  }
+  thead th:first-child, thead th:nth-child(2){ text-align:left; }
+  tbody td{ padding:10px 10px; border-bottom:1px solid var(--gridline); text-align:right; font-variant-numeric:tabular-nums; vertical-align:middle; }
+  tbody td:first-child, tbody td:nth-child(2){ text-align:left; font-variant-numeric:normal; }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background:var(--surface-2); }
+  .sym{ font-weight:600; }
+  .broker-tag{ font-size:11px; color:var(--text-secondary); background:var(--surface-2); border:1px solid var(--border); padding:2px 7px; border-radius:100px; display:inline-block; }
+  .price-manual-input{ width:82px; text-align:right; padding:4px 6px; border-radius:6px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-primary); font:inherit; font-variant-numeric:tabular-nums; }
+  .price-tag{ font-size:10.5px; color:var(--text-muted); display:block; margin-top:2px; }
+  .row-actions{ display:flex; gap:4px; justify-content:flex-end; }
+  .row-actions button{ padding:5px 7px; font-size:12px; }
+  tfoot td{ padding:12px 10px; font-weight:700; border-top:2px solid var(--baseline); font-variant-numeric:tabular-nums; }
+  tfoot td:first-child{ font-variant-numeric:normal; }
+
+  .empty-state{ text-align:center; padding:50px 20px; color:var(--text-secondary); }
+  .empty-state h3{ color:var(--text-primary); margin-bottom:6px; }
+  .empty-state p{ font-size:13.5px; max-width:420px; margin:0 auto 16px; }
+
+  dialog{ border:none; border-radius:14px; padding:0; background:var(--surface-1); color:var(--text-primary); width:min(460px,92vw); }
+  dialog::backdrop{ background:rgba(0,0,0,0.4); }
+  .dialog-inner{ padding:20px; }
+  .dialog-inner h2{ margin:0 0 16px; font-size:16px; }
+  .field{ margin-bottom:13px; }
+  .field label{ display:block; font-size:12.5px; color:var(--text-secondary); margin-bottom:5px; }
+  .field input, .field select{
+    width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border);
+    background:var(--surface-2); color:var(--text-primary); font:inherit;
+  }
+  .field-row{ display:flex; gap:10px; }
+  .field-row .field{ flex:1; }
+  .field-hint{ font-size:11.5px; color:var(--text-muted); margin-top:4px; }
+  .dialog-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+  .checkbox-row{ display:flex; align-items:center; gap:8px; }
+  .checkbox-row input{ width:auto; }
+  .checkbox-row label{ margin:0; }
+
+  footer{ text-align:center; font-size:12px; color:var(--text-muted); margin-top:30px; }
+  footer a{ color:inherit; }
+
+  @media (max-width:600px){
+    .stat-tile .value{ font-size:21px; }
+    header h1{ font-size:18px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Portfolio Tracker</h1>
+      <div class="sub" id="asOfLine">Consolidated view across all your brokers</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon" id="btnTheme" title="Toggle theme" aria-label="Toggle theme">◐</button>
+      <button id="btnSettings">Settings</button>
+      <button id="btnRefresh">Refresh prices</button>
+      <button class="primary" id="btnAdd">+ Add holding</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner" hidden>
+    <span><strong>No API key set.</strong> Add a free Finnhub API key in Settings to pull live prices automatically — until then, enter prices manually in the table below.</span>
+    <button id="bannerSettingsBtn">Open settings</button>
+  </div>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="charts">
+    <div class="chart-card">
+      <h2>Allocation by holding</h2>
+      <div class="chart-wrap" id="chartSymbolWrap"></div>
+    </div>
+    <div class="chart-card">
+      <h2>Allocation by broker</h2>
+      <div class="chart-wrap" id="chartBrokerWrap"></div>
+    </div>
+  </section>
+
+  <section class="table-card">
+    <div class="table-toolbar">
+      <h2>Holdings</h2>
+      <div class="toolbar-actions">
+        <button id="btnExportCsv">Export CSV</button>
+        <button id="btnExportJson">Export JSON</button>
+        <button id="btnImportJson">Import JSON</button>
+        <input type="file" id="fileImport" accept="application/json" hidden>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table id="holdingsTable">
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>Broker</th>
+            <th>Shares</th>
+            <th>Avg cost</th>
+            <th>Cost basis</th>
+            <th>Price</th>
+            <th>Value</th>
+            <th>P&amp;L</th>
+            <th>P&amp;L %</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="holdingsBody"></tbody>
+        <tfoot id="holdingsFoot"></tfoot>
+      </table>
+    </div>
+    <div class="empty-state" id="emptyState" hidden>
+      <h3>No holdings yet</h3>
+      <p>Add every position from every broker here — this dashboard consolidates them into one view with live prices and P&amp;L.</p>
+      <button class="primary" id="btnAddEmpty">+ Add your first holding</button>
+    </div>
+  </section>
+
+  <footer>All data is stored only in this browser (localStorage). Nothing is sent anywhere except live price lookups to your chosen provider.</footer>
+</div>
+
+<dialog id="holdingModal">
+  <form class="dialog-inner" id="holdingForm" method="dialog">
+    <h2 id="holdingModalTitle">Add holding</h2>
+    <input type="hidden" id="hId">
+    <div class="field-row">
+      <div class="field">
+        <label for="hSymbol">Ticker symbol</label>
+        <input id="hSymbol" required placeholder="AAPL" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="hBroker">Broker</label>
+        <input id="hBroker" required placeholder="Fidelity" list="brokerList" autocomplete="off">
+        <datalist id="brokerList"></datalist>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="hShares">Shares</label>
+        <input id="hShares" type="number" step="any" min="0" required placeholder="10">
+      </div>
+      <div class="field">
+        <label for="hPrice">Purchase price / share</label>
+        <input id="hPrice" type="number" step="any" min="0" required placeholder="150.00">
+      </div>
+    </div>
+    <div class="field">
+      <label for="hDate">Purchase date (optional)</label>
+      <input id="hDate" type="date">
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="btnCancelHolding">Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settingsModal">
+  <div class="dialog-inner">
+    <h2>Settings</h2>
+    <div class="field">
+      <label for="sApiKey">Finnhub API key</label>
+      <input id="sApiKey" placeholder="Paste your free API key">
+      <div class="field-hint">Get a free key at finnhub.io → Dashboard → API keys. Stored only in this browser.</div>
+    </div>
+    <div class="field checkbox-row">
+      <input type="checkbox" id="sAutoRefresh">
+      <label for="sAutoRefresh">Auto-refresh prices</label>
+    </div>
+    <div class="field">
+      <label for="sInterval">Refresh interval (seconds, min 30)</label>
+      <input id="sInterval" type="number" min="30" step="1" value="60">
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="btnCloseSettings">Close</button>
+      <button type="button" class="primary" id="btnSaveSettings">Save</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="chart-tooltip" id="tooltip" hidden></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- persistence ----------
+  const LS_HOLDINGS = 'ptd_holdings';
+  const LS_SETTINGS = 'ptd_settings';
+  const LS_PRICES = 'ptd_prices';
+
+  function load(key, fallback){
+    try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch(e){ return fallback; }
+  }
+  function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+  let holdings = load(LS_HOLDINGS, []);
+  let settings = load(LS_SETTINGS, { apiKey:'', autoRefresh:false, intervalSec:60, theme:'system' });
+  let prices = load(LS_PRICES, {}); // symbol -> {price, prevClose, changePercent, updatedAt, error}
+
+  applyTheme();
+
+  // ---------- helpers ----------
+  const uid = () => 'h_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+  const $ = (sel) => document.querySelector(sel);
+  const fmtCurrency = (n) => n==null || isNaN(n) ? '—' : n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
+  const fmtCompact = (n) => n==null || isNaN(n) ? '—' : n.toLocaleString('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
+  const fmtPct = (n) => n==null || isNaN(n) ? '—' : (n>=0?'+':'') + n.toFixed(2) + '%';
+  const fmtNum = (n) => n==null || isNaN(n) ? '—' : n.toLocaleString('en-US',{maximumFractionDigits:4});
+
+  function timeAgo(ts){
+    if(!ts) return 'never';
+    const s = Math.floor((Date.now()-ts)/1000);
+    if(s<5) return 'just now';
+    if(s<60) return s+'s ago';
+    const m = Math.floor(s/60);
+    if(m<60) return m+'m ago';
+    const h = Math.floor(m/60);
+    return h+'h ago';
+  }
+
+  function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+  // ---------- theme ----------
+  function applyTheme(){
+    if(settings.theme === 'light' || settings.theme === 'dark'){
+      document.documentElement.setAttribute('data-theme', settings.theme);
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  }
+  $('#btnTheme').addEventListener('click', () => {
+    const order = ['system','light','dark'];
+    const idx = order.indexOf(settings.theme);
+    settings.theme = order[(idx+1) % order.length];
+    save(LS_SETTINGS, settings);
+    applyTheme();
+  });
+
+  // ---------- computations ----------
+  function computeRow(h){
+    const key = (h.symbol||'').toUpperCase();
+    const live = prices[key];
+    const manual = h.manualPrice != null && h.manualPrice !== '' ? Number(h.manualPrice) : null;
+    const price = manual != null ? manual : (live && live.price != null ? live.price : null);
+    const shares = Number(h.shares) || 0;
+    const purchasePrice = Number(h.purchasePrice) || 0;
+    const costBasis = shares * purchasePrice;
+    const hasPrice = price != null && !isNaN(price);
+    const currentValue = hasPrice ? shares * price : costBasis;
+    const pnl = hasPrice ? currentValue - costBasis : 0;
+    const pnlPct = hasPrice && costBasis !== 0 ? (pnl / costBasis * 100) : null;
+    return { ...h, key, price, hasPrice, isManual: manual != null, live, costBasis, currentValue, pnl, pnlPct, shares, purchasePrice };
+  }
+
+  function allRows(){ return holdings.map(computeRow); }
+
+  function aggregate(rows, keyFn){
+    const map = new Map();
+    for(const r of rows){
+      const k = keyFn(r);
+      map.set(k, (map.get(k)||0) + r.currentValue);
+    }
+    return [...map.entries()].map(([label,value]) => ({label, value})).sort((a,b)=>b.value-a.value);
+  }
+
+  // ---------- rendering: stat tiles ----------
+  function renderStats(rows){
+    const totalValue = rows.reduce((s,r)=>s+r.currentValue,0);
+    const totalCost = rows.reduce((s,r)=>s+r.costBasis,0);
+    const totalPnl = totalValue - totalCost;
+    const totalPnlPct = totalCost !== 0 ? (totalPnl/totalCost*100) : null;
+    const brokers = new Set(rows.map(r=>r.broker)).size;
+    const missing = rows.filter(r=>!r.hasPrice).length;
+
+    const deltaClass = totalPnl > 0 ? 'good' : totalPnl < 0 ? 'bad' : 'flat';
+    const arrow = totalPnl > 0 ? '▲' : totalPnl < 0 ? '▼' : '–';
+
+    $('#stats').innerHTML = `
+      <div class="stat-tile">
+        <div class="label">Total value</div>
+        <div class="value">${fmtCompact(totalValue)}</div>
+        <div class="field-hint">${rows.length} holding${rows.length===1?'':'s'} · ${brokers} broker${brokers===1?'':'s'}</div>
+      </div>
+      <div class="stat-tile">
+        <div class="label">Total cost basis</div>
+        <div class="value">${fmtCompact(totalCost)}</div>
+      </div>
+      <div class="stat-tile">
+        <div class="label">Total P&amp;L</div>
+        <div class="value">${fmtCompact(totalPnl)}</div>
+        <div class="delta ${deltaClass}">${arrow} ${fmtPct(totalPnlPct)}</div>
+      </div>
+      <div class="stat-tile">
+        <div class="label">Prices</div>
+        <div class="value" style="font-size:20px">${rows.length - missing}/${rows.length} live</div>
+        ${missing ? `<div class="field-hint">${missing} priced manually or missing</div>` : `<div class="field-hint">All holdings priced</div>`}
+      </div>
+    `;
+
+    const lastUpdate = Object.values(prices).map(p=>p.updatedAt).filter(Boolean).sort((a,b)=>b-a)[0];
+    $('#asOfLine').textContent = lastUpdate
+      ? `Consolidated view across all your brokers · prices updated ${timeAgo(lastUpdate)}`
+      : 'Consolidated view across all your brokers';
+  }
+
+  // ---------- donut chart ----------
+  const PALETTE = ['var(--series-1)','var(--series-2)','var(--series-3)','var(--series-4)','var(--series-5)','var(--series-6)','var(--series-7)','var(--series-8)'];
+  const OTHER_COLOR = 'var(--series-other)';
+
+  function polarToCartesian(cx,cy,r,angleDeg){
+    const a = (angleDeg-90) * Math.PI/180;
+    return { x: cx + r*Math.cos(a), y: cy + r*Math.sin(a) };
+  }
+  function arcPath(cx,cy,r,startAngle,endAngle){
+    const start = polarToCartesian(cx,cy,r,endAngle);
+    const end = polarToCartesian(cx,cy,r,startAngle);
+    const largeArc = (endAngle-startAngle) <= 180 ? 0 : 1;
+    return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 0 ${end.x} ${end.y}`;
+  }
+
+  function buildDonut(wrapId, data){
+    const wrap = document.getElementById(wrapId);
+    wrap.innerHTML = '';
+    const total = data.reduce((s,d)=>s+d.value,0);
+    if(!data.length || total <= 0){
+      wrap.innerHTML = '<div class="chart-empty">Add a holding to see allocation.</div>';
+      return;
+    }
+
+    // fold beyond 8 slots into "Other"
+    let items = data;
+    if(data.length > 8){
+      const head = data.slice(0,7);
+      const rest = data.slice(7);
+      const otherVal = rest.reduce((s,d)=>s+d.value,0);
+      items = [...head, {label:'Other', value: otherVal, isOther:true}];
+    }
+    items = items.map((d,i) => ({ ...d, color: d.isOther ? OTHER_COLOR : PALETTE[i % PALETTE.length] }));
+
+    const size = 168, r = 62, thickness = 22, cx = size/2, cy = size/2;
+    const circumference = 2*Math.PI*r;
+    const gapDeg = items.length > 1 ? (3 / circumference) * 360 : 0;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS,'svg');
+    svg.setAttribute('width', size);
+    svg.setAttribute('height', size);
+    svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+
+    let cursor = 0;
+    const segEls = [];
+    items.forEach(d => {
+      const share = d.value/total;
+      const sweep = share*360;
+      const start = cursor + gapDeg/2;
+      const end = cursor + sweep - gapDeg/2;
+      cursor += sweep;
+      const path = document.createElementNS(svgNS,'path');
+      if(end > start){
+        path.setAttribute('d', arcPath(cx,cy,r,start,end));
+        path.setAttribute('fill','none');
+        path.setAttribute('stroke', d.color);
+        path.setAttribute('stroke-width', thickness);
+        path.setAttribute('stroke-linecap','butt');
+        path.style.cursor = 'default';
+        segEls.push({el:path, d, share});
+        svg.appendChild(path);
+      }
+    });
+
+    const centerLabel = document.createElementNS(svgNS,'text');
+    centerLabel.setAttribute('x', cx);
+    centerLabel.setAttribute('y', cy-2);
+    centerLabel.setAttribute('text-anchor','middle');
+    centerLabel.setAttribute('fill','var(--text-primary)');
+    centerLabel.setAttribute('font-size','15');
+    centerLabel.setAttribute('font-weight','600');
+    centerLabel.textContent = fmtCompact(total).replace('.0','');
+    svg.appendChild(centerLabel);
+
+    const centerSub = document.createElementNS(svgNS,'text');
+    centerSub.setAttribute('x', cx);
+    centerSub.setAttribute('y', cy+15);
+    centerSub.setAttribute('text-anchor','middle');
+    centerSub.setAttribute('fill','var(--text-muted)');
+    centerSub.setAttribute('font-size','10');
+    centerSub.textContent = 'total';
+    svg.appendChild(centerSub);
+
+    const tooltip = $('#tooltip');
+    segEls.forEach(({el,d,share}) => {
+      el.addEventListener('mousemove', (e) => {
+        tooltip.hidden = false;
+        tooltip.innerHTML = `<strong>${escapeHtml(d.label)}</strong><br>${fmtCurrency(d.value)} · ${(share*100).toFixed(1)}%`;
+        tooltip.style.left = (e.clientX+12)+'px';
+        tooltip.style.top = (e.clientY+12)+'px';
+      });
+      el.addEventListener('mouseleave', () => { tooltip.hidden = true; });
+    });
+
+    const legend = document.createElement('div');
+    legend.className = 'legend';
+    items.forEach((d,i) => {
+      const share = d.value/total;
+      const row = document.createElement('div');
+      row.className = 'legend-row';
+      row.innerHTML = `<span class="legend-swatch" style="background:${d.color}"></span>
+        <span class="legend-label">${escapeHtml(d.label)}</span>
+        <span class="legend-value">${(share*100).toFixed(1)}%</span>`;
+      row.addEventListener('mouseenter', (e) => {
+        tooltip.hidden = false;
+        tooltip.innerHTML = `<strong>${escapeHtml(d.label)}</strong><br>${fmtCurrency(d.value)} · ${(share*100).toFixed(1)}%`;
+      });
+      row.addEventListener('mousemove', (e) => {
+        tooltip.style.left = (e.clientX+12)+'px';
+        tooltip.style.top = (e.clientY+12)+'px';
+      });
+      row.addEventListener('mouseleave', () => { tooltip.hidden = true; });
+      legend.appendChild(row);
+    });
+
+    wrap.appendChild(svg);
+    wrap.appendChild(legend);
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---------- table ----------
+  function renderTable(rows){
+    const body = $('#holdingsBody');
+    const foot = $('#holdingsFoot');
+    const empty = $('#emptyState');
+    const table = $('#holdingsTable');
+
+    if(!rows.length){
+      table.hidden = true;
+      empty.hidden = false;
+      body.innerHTML = '';
+      foot.innerHTML = '';
+      return;
+    }
+    table.hidden = false;
+    empty.hidden = true;
+
+    body.innerHTML = rows.map(r => {
+      const pnlClass = r.pnl > 0 ? 'good' : r.pnl < 0 ? 'bad' : 'flat';
+      let priceCell;
+      if(r.live && r.live.price != null && !r.isManual){
+        priceCell = `${fmtCurrency(r.live.price)}<span class="price-tag">live · ${timeAgo(r.live.updatedAt)}</span>`;
+      } else {
+        priceCell = `<input type="number" step="any" min="0" class="price-manual-input" data-id="${r.id}" value="${r.manualPrice ?? ''}" placeholder="${r.live && r.live.price!=null ? r.live.price : 'manual'}">
+          <span class="price-tag">${r.live && r.live.error ? 'fetch failed' : 'manual'}</span>`;
+      }
+      return `<tr>
+        <td class="sym">${escapeHtml(r.symbol.toUpperCase())}</td>
+        <td><span class="broker-tag">${escapeHtml(r.broker)}</span></td>
+        <td>${fmtNum(r.shares)}</td>
+        <td>${fmtCurrency(r.purchasePrice)}</td>
+        <td>${fmtCurrency(r.costBasis)}</td>
+        <td>${priceCell}</td>
+        <td>${fmtCurrency(r.currentValue)}</td>
+        <td class="delta ${pnlClass}">${fmtCurrency(r.pnl)}</td>
+        <td class="delta ${pnlClass}">${fmtPct(r.pnlPct)}</td>
+        <td>
+          <div class="row-actions">
+            <button data-edit="${r.id}" title="Edit">✎</button>
+            <button data-del="${r.id}" title="Delete">✕</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+
+    const totalCost = rows.reduce((s,r)=>s+r.costBasis,0);
+    const totalValue = rows.reduce((s,r)=>s+r.currentValue,0);
+    const totalPnl = totalValue-totalCost;
+    const totalPnlPct = totalCost !== 0 ? (totalPnl/totalCost*100) : null;
+    const footClass = totalPnl>0?'good':totalPnl<0?'bad':'flat';
+    foot.innerHTML = `<tr>
+      <td colspan="4">Total</td>
+      <td>${fmtCurrency(totalCost)}</td>
+      <td></td>
+      <td>${fmtCurrency(totalValue)}</td>
+      <td class="delta ${footClass}">${fmtCurrency(totalPnl)}</td>
+      <td class="delta ${footClass}">${fmtPct(totalPnlPct)}</td>
+      <td></td>
+    </tr>`;
+
+    body.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openHoldingModal(btn.dataset.edit)));
+    body.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => deleteHolding(btn.dataset.del)));
+    body.querySelectorAll('.price-manual-input').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const h = holdings.find(x => x.id === inp.dataset.id);
+        if(h){
+          h.manualPrice = inp.value === '' ? null : Number(inp.value);
+          save(LS_HOLDINGS, holdings);
+          render();
+        }
+      });
+    });
+  }
+
+  // ---------- master render ----------
+  function render(){
+    const rows = allRows();
+    renderStats(rows);
+    buildDonut('chartSymbolWrap', aggregate(rows, r => r.symbol.toUpperCase()));
+    buildDonut('chartBrokerWrap', aggregate(rows, r => r.broker));
+    renderTable(rows);
+    $('#banner').hidden = !!settings.apiKey.trim();
+
+    const brokerList = $('#brokerList');
+    const brokers = [...new Set(holdings.map(h=>h.broker).filter(Boolean))];
+    brokerList.innerHTML = brokers.map(b => `<option value="${escapeHtml(b)}">`).join('');
+  }
+
+  // ---------- live prices ----------
+  async function fetchQuote(symbol){
+    const key = settings.apiKey.trim();
+    const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}&token=${encodeURIComponent(key)}`);
+    if(!res.ok) throw new Error('http-'+res.status);
+    const data = await res.json();
+    if(data.c == null || (data.c === 0 && data.pc === 0)) throw new Error('not-found');
+    return { price: data.c, prevClose: data.pc, changePercent: data.pc ? ((data.c-data.pc)/data.pc*100) : 0 };
+  }
+
+  let refreshing = false;
+  async function refreshPrices(){
+    if(refreshing) return;
+    const key = settings.apiKey.trim();
+    if(!key){ $('#banner').hidden = false; return; }
+    const symbols = [...new Set(holdings.map(h => (h.symbol||'').toUpperCase()).filter(Boolean))];
+    if(!symbols.length) return;
+    refreshing = true;
+    $('#btnRefresh').disabled = true;
+    $('#btnRefresh').textContent = 'Refreshing…';
+    for(const sym of symbols){
+      try{
+        const q = await fetchQuote(sym);
+        prices[sym] = { ...q, updatedAt: Date.now(), error: null };
+      }catch(e){
+        prices[sym] = { ...(prices[sym]||{}), updatedAt: Date.now(), error: e.message };
+      }
+      save(LS_PRICES, prices);
+      render();
+      await sleep(150);
+    }
+    refreshing = false;
+    $('#btnRefresh').disabled = false;
+    $('#btnRefresh').textContent = 'Refresh prices';
+  }
+
+  let autoTimer = null;
+  function setupAutoRefresh(){
+    if(autoTimer) clearInterval(autoTimer);
+    if(settings.autoRefresh && settings.apiKey.trim()){
+      const ms = Math.max(30, Number(settings.intervalSec)||60) * 1000;
+      autoTimer = setInterval(refreshPrices, ms);
+    }
+  }
+
+  // ---------- holding modal ----------
+  const holdingModal = $('#holdingModal');
+  function openHoldingModal(id){
+    const h = id ? holdings.find(x => x.id === id) : null;
+    $('#holdingModalTitle').textContent = h ? 'Edit holding' : 'Add holding';
+    $('#hId').value = h ? h.id : '';
+    $('#hSymbol').value = h ? h.symbol : '';
+    $('#hBroker').value = h ? h.broker : '';
+    $('#hShares').value = h ? h.shares : '';
+    $('#hPrice').value = h ? h.purchasePrice : '';
+    $('#hDate').value = h ? (h.date||'') : '';
+    holdingModal.showModal();
+    $('#hSymbol').focus();
+  }
+  $('#btnAdd').addEventListener('click', () => openHoldingModal(null));
+  $('#btnAddEmpty').addEventListener('click', () => openHoldingModal(null));
+  $('#btnCancelHolding').addEventListener('click', () => holdingModal.close());
+
+  $('#holdingForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = $('#hId').value;
+    const symbol = $('#hSymbol').value.trim().toUpperCase();
+    const broker = $('#hBroker').value.trim();
+    const shares = Number($('#hShares').value);
+    const purchasePrice = Number($('#hPrice').value);
+    const date = $('#hDate').value;
+    if(!symbol || !broker || !(shares > 0) || purchasePrice < 0) return;
+
+    if(id){
+      const h = holdings.find(x => x.id === id);
+      Object.assign(h, { symbol, broker, shares, purchasePrice, date });
+    } else {
+      holdings.push({ id: uid(), symbol, broker, shares, purchasePrice, date, manualPrice: null });
+    }
+    save(LS_HOLDINGS, holdings);
+    holdingModal.close();
+    render();
+    if(settings.apiKey.trim() && !prices[symbol]) refreshPrices();
+  });
+
+  function deleteHolding(id){
+    const h = holdings.find(x => x.id === id);
+    if(!h) return;
+    if(!confirm(`Remove ${h.symbol.toUpperCase()} (${h.broker})?`)) return;
+    holdings = holdings.filter(x => x.id !== id);
+    save(LS_HOLDINGS, holdings);
+    render();
+  }
+
+  // ---------- settings modal ----------
+  const settingsModal = $('#settingsModal');
+  function openSettings(){
+    $('#sApiKey').value = settings.apiKey || '';
+    $('#sAutoRefresh').checked = !!settings.autoRefresh;
+    $('#sInterval').value = settings.intervalSec || 60;
+    settingsModal.showModal();
+  }
+  $('#btnSettings').addEventListener('click', openSettings);
+  $('#bannerSettingsBtn').addEventListener('click', openSettings);
+  $('#btnCloseSettings').addEventListener('click', () => settingsModal.close());
+  $('#btnSaveSettings').addEventListener('click', () => {
+    settings.apiKey = $('#sApiKey').value.trim();
+    settings.autoRefresh = $('#sAutoRefresh').checked;
+    settings.intervalSec = Math.max(30, Number($('#sInterval').value) || 60);
+    save(LS_SETTINGS, settings);
+    settingsModal.close();
+    setupAutoRefresh();
+    render();
+    if(settings.apiKey) refreshPrices();
+  });
+
+  // ---------- refresh / import / export ----------
+  $('#btnRefresh').addEventListener('click', refreshPrices);
+
+  $('#btnExportCsv').addEventListener('click', () => {
+    const rows = allRows();
+    const header = ['Symbol','Broker','Shares','PurchasePrice','CostBasis','CurrentPrice','CurrentValue','PnL','PnLPercent','PurchaseDate'];
+    const lines = [header.join(',')];
+    rows.forEach(r => {
+      lines.push([
+        r.symbol.toUpperCase(), csvEscape(r.broker), r.shares, r.purchasePrice, r.costBasis.toFixed(2),
+        r.hasPrice ? r.price : '', r.currentValue.toFixed(2), r.pnl.toFixed(2),
+        r.pnlPct != null ? r.pnlPct.toFixed(2) : '', r.date || ''
+      ].join(','));
+    });
+    downloadFile('portfolio.csv', lines.join('\n'), 'text/csv');
+  });
+  function csvEscape(s){ return /[,"\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+
+  $('#btnExportJson').addEventListener('click', () => {
+    downloadFile('portfolio.json', JSON.stringify({ holdings, settings: {...settings, apiKey:''}, prices }, null, 2), 'application/json');
+  });
+
+  function downloadFile(name, content, type){
+    const blob = new Blob([content], {type});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  $('#btnImportJson').addEventListener('click', () => $('#fileImport').click());
+  $('#fileImport').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const data = JSON.parse(reader.result);
+        if(Array.isArray(data.holdings)){
+          if(holdings.length && !confirm(`Import ${data.holdings.length} holdings? This will replace your current ${holdings.length} holdings.`)) return;
+          holdings = data.holdings;
+          save(LS_HOLDINGS, holdings);
+          if(data.prices){ prices = data.prices; save(LS_PRICES, prices); }
+          render();
+        } else {
+          alert('Invalid file: expected an exported portfolio JSON.');
+        }
+      }catch(err){
+        alert('Could not parse file: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  // ---------- init ----------
+  setupAutoRefresh();
+  render();
+  if(settings.apiKey.trim()) refreshPrices();
+})();
+</script>
+</body>
+</html>
