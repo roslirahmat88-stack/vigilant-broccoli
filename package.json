@@ -1,0 +1,15 @@
+{
+  "name": "portfolio-tracker",
+  "version": "1.0.0",
+  "description": "A single-file HTML dashboard that consolidates holdings from multiple brokers into one view, with live prices, cost basis, and P&L.",
+  "private": true,
+  "scripts": {
+    "android:sync": "cap sync android"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/cli": "^8.5.0",
+    "@capacitor/core": "^8.5.0"
+  }
+}
