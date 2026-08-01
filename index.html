@@ -2,8 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Portfolio Tracker</title>
+<meta name="description" content="Consolidated multi-broker portfolio dashboard with live prices and P&L.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a78d6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1a19" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Portfolio">
 <style>
   :root{
     color-scheme: light;
@@ -79,7 +89,10 @@
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
   }
-  .app{ max-width:1200px; margin:0 auto; padding:20px 16px 80px; }
+  .app{
+    max-width:1200px; margin:0 auto;
+    padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
 
   header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
   header h1{ font-size:20px; margin:0; }
@@ -89,12 +102,29 @@
   button, .btn{
     font: inherit; cursor:pointer; border-radius:8px; border:1px solid var(--border);
     background: var(--surface-1); color: var(--text-primary); padding:8px 12px; font-size:13px;
+    -webkit-tap-highlight-color: transparent; touch-action:manipulation;
   }
   button:hover{ filter:brightness(0.97); }
   :root[data-theme="dark"] button:hover, @media (prefers-color-scheme:dark){ button:hover{ filter:brightness(1.15); } }
   button.primary{ background:var(--accent); color:var(--accent-ink); border-color:transparent; font-weight:600; }
   button.icon{ padding:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; }
   button:disabled{ opacity:0.5; cursor:not-allowed; }
+
+  .fab{
+    display:none; position:fixed; right:calc(18px + env(safe-area-inset-right));
+    bottom:calc(18px + env(safe-area-inset-bottom)); width:56px; height:56px; border-radius:50%;
+    background:var(--accent); color:var(--accent-ink); border:none; font-size:26px; line-height:1;
+    align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.28); z-index:40;
+  }
+
+  @media (max-width:640px){
+    header{ position:sticky; top:0; z-index:30; background:var(--surface-2); padding-top:env(safe-area-inset-top); margin:calc(-1 * env(safe-area-inset-top)) -16px 16px; padding:calc(10px + env(safe-area-inset-top)) 16px 10px; }
+    header h1{ font-size:17px; }
+    header .sub{ display:none; }
+    #btnAdd{ display:none; }
+    .fab{ display:flex; }
+    .toolbar-actions button{ flex:1 1 auto; }
+  }
 
   .banner{
     background: var(--surface-1); border:1px solid var(--border); border-left:4px solid var(--status-warning);
@@ -166,7 +196,7 @@
   .field label{ display:block; font-size:12.5px; color:var(--text-secondary); margin-bottom:5px; }
   .field input, .field select{
     width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border);
-    background:var(--surface-2); color:var(--text-primary); font:inherit;
+    background:var(--surface-2); color:var(--text-primary); font:inherit; font-size:16px;
   }
   .field-row{ display:flex; gap:10px; }
   .field-row .field{ flex:1; }
@@ -181,7 +211,6 @@
 
   @media (max-width:600px){
     .stat-tile .value{ font-size:21px; }
-    header h1{ font-size:18px; }
   }
 </style>
 </head>
@@ -199,6 +228,14 @@
       <button class="primary" id="btnAdd">+ Add holding</button>
     </div>
   </header>
+
+  <button class="fab" id="btnAddFab" aria-label="Add holding">+</button>
+
+  <div class="banner" id="bannerInstall" hidden>
+    <span>Install this dashboard as an app on your phone: open the browser menu and tap <strong>“Install app”</strong> or <strong>“Add to Home Screen.”</strong></span>
+    <button id="btnInstallNow" hidden>Install</button>
+    <button id="btnDismissInstall">Dismiss</button>
+  </div>
 
   <div class="banner" id="banner" hidden>
     <span><strong>No API key set.</strong> Add a free Finnhub API key in Settings to pull live prices automatically — until then, enter prices manually in the table below.</span>
@@ -493,20 +530,29 @@
     items.forEach(d => {
       const share = d.value/total;
       const sweep = share*360;
-      const start = cursor + gapDeg/2;
-      const end = cursor + sweep - gapDeg/2;
-      cursor += sweep;
-      const path = document.createElementNS(svgNS,'path');
-      if(end > start){
-        path.setAttribute('d', arcPath(cx,cy,r,start,end));
-        path.setAttribute('fill','none');
-        path.setAttribute('stroke', d.color);
-        path.setAttribute('stroke-width', thickness);
-        path.setAttribute('stroke-linecap','butt');
-        path.style.cursor = 'default';
-        segEls.push({el:path, d, share});
-        svg.appendChild(path);
+      const isFullCircle = items.length === 1;
+      let el;
+      if(isFullCircle){
+        // a 360deg arc's start/end points coincide and browsers refuse to draw it, so use a plain circle
+        el = document.createElementNS(svgNS,'circle');
+        el.setAttribute('cx', cx);
+        el.setAttribute('cy', cy);
+        el.setAttribute('r', r);
+      } else {
+        const start = cursor + gapDeg/2;
+        const end = cursor + sweep - gapDeg/2;
+        if(end <= start) { cursor += sweep; return; }
+        el = document.createElementNS(svgNS,'path');
+        el.setAttribute('d', arcPath(cx,cy,r,start,end));
       }
+      cursor += sweep;
+      el.setAttribute('fill','none');
+      el.setAttribute('stroke', d.color);
+      el.setAttribute('stroke-width', thickness);
+      el.setAttribute('stroke-linecap','butt');
+      el.style.cursor = 'default';
+      segEls.push({el, d, share});
+      svg.appendChild(el);
     });
 
     const centerLabel = document.createElementNS(svgNS,'text');
@@ -716,6 +762,7 @@
     $('#hSymbol').focus();
   }
   $('#btnAdd').addEventListener('click', () => openHoldingModal(null));
+  $('#btnAddFab').addEventListener('click', () => openHoldingModal(null));
   $('#btnAddEmpty').addEventListener('click', () => openHoldingModal(null));
   $('#btnCancelHolding').addEventListener('click', () => holdingModal.close());
 
@@ -827,6 +874,43 @@
     reader.readAsText(file);
     e.target.value = '';
   });
+
+  // ---------- PWA install & service worker ----------
+  const LS_INSTALL_DISMISSED = 'ptd_install_dismissed';
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let deferredInstallPrompt = null;
+
+  if(!isStandalone && !localStorage.getItem(LS_INSTALL_DISMISSED) && isIOS){
+    $('#bannerInstall').hidden = false;
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if(!isStandalone && !localStorage.getItem(LS_INSTALL_DISMISSED)){
+      $('#bannerInstall').hidden = false;
+      $('#btnInstallNow').hidden = false;
+    }
+  });
+  $('#btnInstallNow').addEventListener('click', async () => {
+    if(!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    $('#bannerInstall').hidden = true;
+  });
+  $('#btnDismissInstall').addEventListener('click', () => {
+    $('#bannerInstall').hidden = true;
+    localStorage.setItem(LS_INSTALL_DISMISSED, '1');
+  });
+  window.addEventListener('appinstalled', () => { $('#bannerInstall').hidden = true; });
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    });
+  }
 
   // ---------- init ----------
   setupAutoRefresh();
